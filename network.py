@@ -36,11 +36,29 @@ def update(W1, b1, W2, b2, dW1, db1, dW2, db2, eta):
     b2 = b2 - eta * db2         # b2 <- b2 - eta * dL/db2
     return W1, b1, W2, b2
 
+def numerical_gradient(P):
+    h = 1e-5
+    grad = np.zeros(P.shape)
+    for i in range(P.shape[0]):          # each row
+        for j in range(P.shape[1]):      # each column
+            old = P[i, j]
+            P[i, j] = old + h
+            L_plus = forward(x, W1, b1, W2, b2, y)[4]    # [4] is L
+            P[i, j] = old - h
+            L_minus = forward(x, W1, b1, W2, b2, y)[4]
+            P[i, j] = old
+            grad[i, j] = (L_plus - L_minus) / (2*h)
+    return grad
 W1, b1, W2, b2 = init_params(50, 16, 5)
 x = rng.standard_normal((1, 50))              # one fake window of 50 readings
 y = np.array([[0.0, 0.0, 1.0, 0.0, 0.0]])     # labeled "coast"
 eta = 0.01
-
+z1, a1, z2, y_hat, L = forward(x, W1, b1, W2, b2, y)
+dW1, db1, dW2, db2 = backward(x, y, z1, a1, y_hat, W2)
+print("W1", np.max(np.abs(numerical_gradient(W1) - dW1)))
+print("b1", np.max(np.abs(numerical_gradient(b1) - db1)))
+print("W2", np.max(np.abs(numerical_gradient(W2) - dW2)))
+print("b2", np.max(np.abs(numerical_gradient(b2) - db2)))
 for i in range(100):
     z1, a1, z2, y_hat, L = forward(x, W1, b1, W2, b2, y)
     dW1, db1, dW2, db2 = backward(x, y, z1, a1, y_hat, W2)
